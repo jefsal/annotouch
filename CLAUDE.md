@@ -70,7 +70,10 @@ machine-local files.
 ### Coordinates and zoom
 
 `renderScale` controls canvas backing resolution and defaults to `1.5`.
-Annotation coordinates are stored in that canvas-pixel space.
+Annotation coordinates are stored in that canvas-pixel space. The PDF canvas
+alone backs each canvas pixel with `devicePixelRatio` device pixels (capped at
+2^24 pixels) for sharp rendering; the annotation canvas and all coordinates stay
+in canvas-pixel space.
 
 `viewScale` ranges from `0.1` to `2.0` and changes displayed page-shell
 dimensions only. It must never rewrite stored coordinates. Use

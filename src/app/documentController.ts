@@ -425,6 +425,7 @@ export function createDocumentController({
         pageNumber: pageView.pageNumber,
         canvas: pdfCanvas,
         scale: renderScale,
+        outputScale: window.devicePixelRatio || 1,
       });
 
       if (version !== documentVersion) {

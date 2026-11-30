@@ -28,7 +28,12 @@ interface PdfPageInput {
 
 interface RenderPdfPageInput extends PdfPageInput {
   canvas: HTMLCanvasElement;
+  /** backing pixels per canvas pixel, e.g. devicePixelRatio */
+  outputScale: number;
 }
+
+/** PDF.js' default cap; larger canvases fail or blank on some browsers */
+const MAX_CANVAS_PIXELS = 2 ** 24;
 
 export async function loadPdfDocument({
   bytes,
@@ -63,6 +68,7 @@ export async function renderPdfPage({
   pageNumber,
   canvas,
   scale,
+  outputScale,
 }: RenderPdfPageInput): Promise<PdfPageViewportResult> {
   const result = await getPdfPageViewport({
     pdf,
@@ -74,19 +80,30 @@ export async function renderPdfPage({
     throw new Error("could not acquire a 2D canvas context");
   }
 
-  canvas.width = result.width;
-  canvas.height = result.height;
+  // only the backing store grows; result keeps canvas-pixel size
+  const backingScale = getBackingScale(result, outputScale);
+  canvas.width = Math.floor(result.viewport.width * backingScale);
+  canvas.height = Math.floor(result.viewport.height * backingScale);
   canvas.style.width = "100%";
   canvas.style.height = "100%";
 
-  context.clearRect(0, 0, result.width, result.height);
+  context.clearRect(0, 0, canvas.width, canvas.height);
 
   await result.page.render({
     canvasContext: context,
     viewport: result.viewport,
+    transform: [backingScale, 0, 0, backingScale, 0, 0],
   }).promise;
 
   return result;
+}
+
+function getBackingScale(
+  { width, height }: PdfPageViewportResult,
+  outputScale: number
+): number {
+  const maxScale = Math.sqrt(MAX_CANVAS_PIXELS / Math.max(1, width * height));
+  return Math.max(1, Math.min(outputScale, maxScale));
 }
 
 /** Used when PDF.js reports neither an ascent nor a descent for a font. */

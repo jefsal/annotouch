@@ -2485,6 +2485,45 @@ test.describe("Annotouch browser QA", () => {
     expect(measuredInk[1]).toBeGreaterThan(measuredInk[0] * 1.6);
     expect(measuredInk[2]).toBeGreaterThan(measuredInk[1] * 1.6);
   });
+
+  test.describe("on a high-density display", () => {
+    test.use({ deviceScaleFactor: 2 });
+
+    test("renders the page at device resolution without moving annotations", async ({
+      page,
+    }, testInfo) => {
+      const fixturePath = await createPdfFixture(testInfo, 1);
+      await uploadPdf(page, fixturePath, 1);
+
+      const pageShell = page.locator(".page-shell").first();
+      const annotationCanvas = page.locator(".annotation-canvas").first();
+      const shellBox = await pageShell.boundingBox();
+      const annotationSize = await getCanvasBackingSize(annotationCanvas);
+      const pdfSize = await getCanvasBackingSize(
+        page.locator(".pdf-canvas").first()
+      );
+
+      // annotations stay in canvas-pixel space; only the page bitmap is denser
+      expect(shellBox).not.toBeNull();
+      expect(annotationSize.width).toBeCloseTo(shellBox.width, 0);
+      expect(pdfSize.width).toBe(annotationSize.width * 2);
+      expect(pdfSize.height).toBe(annotationSize.height * 2);
+
+      await clickToolbarControl(
+        page,
+        page.getByRole("button", { name: "red pen" })
+      );
+      await drawStrokeAtCanvasCoordinates(page, annotationCanvas, {
+        startX: 110,
+        endX: 360,
+        y: PEN_COLORS[1].y,
+      });
+      const bounds = await getPaintedBounds(annotationCanvas, "painted");
+      expect(bounds.left).toBeCloseTo(110, -1);
+      expect(bounds.right).toBeCloseTo(360, -1);
+      expect((bounds.top + bounds.bottom) / 2).toBeCloseTo(PEN_COLORS[1].y, -1);
+    });
+  });
 });
 
 /**
