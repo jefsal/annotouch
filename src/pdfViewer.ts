@@ -81,7 +81,7 @@ export async function renderPdfPage({
   }
 
   // only the backing store grows; result keeps canvas-pixel size
-  const backingScale = getBackingScale(result, outputScale);
+  const backingScale = getBackingScale(result.viewport, outputScale);
   canvas.width = Math.floor(result.viewport.width * backingScale);
   canvas.height = Math.floor(result.viewport.height * backingScale);
   canvas.style.width = "100%";
@@ -99,7 +99,7 @@ export async function renderPdfPage({
 }
 
 function getBackingScale(
-  { width, height }: PdfPageViewportResult,
+  { width, height }: PageViewport, // unrounded, as allocated
   outputScale: number
 ): number {
   const maxScale = Math.sqrt(MAX_CANVAS_PIXELS / Math.max(1, width * height));
