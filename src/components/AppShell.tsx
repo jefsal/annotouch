@@ -140,10 +140,7 @@ export function AppShell(props: AppShellProps) {
   );
 }
 
-/**
- * The draw hint waits for an open, untouched document and stays out of the way
- * of every other mode, dialog, and panel.
- */
+// untouched open document, nothing else asking for attention
 function isDrawHintEligible(state: AppState): boolean {
   return (
     hasDocument(state) &&

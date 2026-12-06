@@ -13,10 +13,7 @@ const HINT_DETAIL =
   "Keep it held and move the pointer. Let go to lift the pen.";
 const HINT_ANNOUNCEMENT = `Hold Space to draw. ${HINT_DETAIL}`;
 
-/*
- * Geometry from the design, relative to the pointer tip. The sample stroke ends
- * at the tip and the card sits below and to the right of it.
- */
+// design geometry, relative to the pointer tip: stroke ends there, card sits below right
 const STROKE_PATH =
   "M6 70 C 40 20, 70 20, 92 52 S 140 86, 170 46 S 220 10, 238 30";
 const STROKE_TIP = { x: 238, y: 30 };
@@ -26,7 +23,7 @@ const CARD_HEIGHT = 84;
 const EDGE_MARGIN = 16;
 const TOOLBAR_CLEARANCE = 80;
 
-/** The page is white in both themes, so a white pen falls back to ink. */
+// pages stay white in both themes, so a white pen would vanish
 const WHITE_PEN = "#ffffff";
 const WHITE_PEN_FALLBACK = "#171923";
 
@@ -36,21 +33,16 @@ interface Point {
 }
 
 interface DrawHintProps {
-  /**
-   * True while a document is open and nothing else wants the reader's
-   * attention: no dialog, settings panel, text draft, or tool mode.
-   */
-  isEligible: boolean;
+  isEligible: boolean; // document open, no dialog, panel, draft, or tool mode
   penColor: string;
   idleMs?: number;
 }
 
 /**
- * Nudges a reader who has a PDF open but has not drawn yet. After `idleMs`
- * without input it plays a demonstration at the pointer: a cursor draws a
- * stroke in the current pen color, then a card explaining Space slides out from
- * behind it. With reduced motion the stroke and card simply appear. The first Space press retires it for good; any other input
- * while it is showing dismisses it for the rest of the page load.
+ * after `idleMs` without input, a cursor draws a sample stroke at the pointer
+ * and a card explaining Space slides out from behind it (static under reduced
+ * motion). first Space press retires it for good; other input while showing
+ * hides it until reload.
  */
 export function DrawHint({
   isEligible,
@@ -116,7 +108,7 @@ export function DrawHint({
       restartTimer();
     }
 
-    // Capture, so canvas and editor handlers cannot hide input from the hint.
+    // capture: canvas and editor handlers stop propagation
     window.addEventListener("keydown", handleKeyDown, true);
     window.addEventListener("pointerdown", handleActivity, true);
     window.addEventListener("wheel", handleActivity, {
@@ -136,8 +128,10 @@ export function DrawHint({
 
   if (isRetired) return null;
 
-  const strokeColor =
-    penColor.toLowerCase() === WHITE_PEN ? WHITE_PEN_FALLBACK : penColor;
+  let strokeColor = penColor;
+  if (penColor.toLowerCase() === WHITE_PEN) {
+    strokeColor = WHITE_PEN_FALLBACK;
+  }
 
   return (
     <>
@@ -146,19 +140,16 @@ export function DrawHint({
         aria-live="polite"
         data-testid="draw-hint-announcement"
       >
-        {tip ? HINT_ANNOUNCEMENT : ""}
+        {tip && HINT_ANNOUNCEMENT}
       </div>
       {tip && (
         <div
-          class="draw-hint pointer-events-none fixed z-10 animate-draw-hint-fade"
+          class="pointer-events-none fixed z-10 animate-draw-hint-fade"
           style={{ left: `${tip.x}px`, top: `${tip.y}px` }}
           aria-hidden="true"
           data-testid="draw-hint"
         >
-          {/*
-           * The stroke's own coordinate space, so the cursor can ride the same
-           * path the stroke is drawn along.
-           */}
+          {/* stroke coordinate space; the cursor rides the same path */}
           <div
             class="absolute h-[90px] w-[260px]"
             style={{ left: `${-STROKE_TIP.x}px`, top: `${-STROKE_TIP.y}px` }}
@@ -209,7 +200,7 @@ export function DrawHint({
               {HINT_DETAIL}
             </span>
           </div>
-          {/* Drawn last so the card slides out from behind it. */}
+          {/* drawn last so the card slides out from behind it */}
           <HintPointer class="absolute -left-0.5 -top-0.5 motion-safe:hidden" />
           <div
             class="absolute h-[90px] w-[260px] motion-reduce:hidden"
@@ -230,7 +221,7 @@ export function DrawHint({
   );
 }
 
-/** Pressed in step with the cursor, the way Space is held while drawing. */
+// pressed in step with the cursor, like holding Space while drawing
 function SpaceKey() {
   return (
     <span class="flex h-6 w-16 shrink-0 items-center justify-center rounded-md border border-b-[3px] border-(--color-hint-key-border) bg-(--color-hint-key) text-[12px] font-semibold text-white motion-safe:animate-draw-hint-key">
@@ -265,11 +256,7 @@ function HintPointer({ class: className, style }: HintPointerProps) {
   );
 }
 
-/**
- * Where the pointer tip goes: the last place the pointer was over a page, or
- * the middle of the viewport if it never was. Clamped so the stroke and card
- * stay clear of the toolbar and the window edges.
- */
+// last pointer spot over a page, else viewport center; clamped clear of toolbar and edges
 function getAnchor(pointer: Point | null): Point {
   const width = window.innerWidth;
   const height = window.innerHeight;
