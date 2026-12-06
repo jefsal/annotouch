@@ -140,7 +140,6 @@ export function AppShell(props: AppShellProps) {
   );
 }
 
-// untouched open document, nothing else asking for attention
 function isDrawHintEligible(state: AppState): boolean {
   return (
     hasDocument(state) &&

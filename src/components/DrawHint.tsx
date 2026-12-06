@@ -33,45 +33,52 @@ interface Point {
 }
 
 interface DrawHintProps {
-  isEligible: boolean; // document open, no dialog, panel, draft, or tool mode
+  isEligible: boolean;
   penColor: string;
-  idleMs?: number;
 }
 
 /**
- * after `idleMs` without input, a cursor draws a sample stroke at the pointer
- * and a card explaining Space slides out from behind it (static under reduced
- * motion). first Space press retires it for good; other input while showing
- * hides it until reload.
+ * after DRAW_HINT_IDLE_MS without input, a cursor draws a sample stroke at the
+ * pointer and a card explaining Space slides out from behind it (static under
+ * reduced motion). first Space draw retires it for good; other input while
+ * showing hides it until reload.
  */
-export function DrawHint({
-  isEligible,
-  penColor,
-  idleMs = DRAW_HINT_IDLE_MS,
-}: DrawHintProps) {
-  const [isRetired, setIsRetired] = useState(getInitialDrawHintLearned);
+export function DrawHint({ isEligible, penColor }: DrawHintProps) {
+  const [isLearned, setIsLearned] = useState(getInitialDrawHintLearned);
+  const [isDismissed, setIsDismissed] = useState(false);
   const [tip, setTip] = useState<Point | null>(null);
   const pointerRef = useRef<Point | null>(null);
   const isVisible = tip !== null;
 
+  // independent of eligibility, so a dismissed hint still learns
   useLayoutEffect(() => {
-    if (isRetired) return;
+    if (isLearned) return;
 
     const trackPointer = (event: PointerEvent): void => {
       const target = event.target;
-      if (target instanceof Element && target.closest("#pages-container")) {
+      if (target instanceof Element && target.closest(".page-shell")) {
         pointerRef.current = { x: event.clientX, y: event.clientY };
       }
     };
 
+    const learnOnSpace = (event: KeyboardEvent): void => {
+      if (event.code === "Space" && !isInteractiveTarget(event.target)) {
+        persistDrawHintLearned();
+        setIsLearned(true);
+      }
+    };
+
+    // capture: canvas and editor handlers stop propagation
     window.addEventListener("pointermove", trackPointer, true);
+    window.addEventListener("keydown", learnOnSpace, true);
     return () => {
       window.removeEventListener("pointermove", trackPointer, true);
+      window.removeEventListener("keydown", learnOnSpace, true);
     };
-  }, [isRetired]);
+  }, [isLearned]);
 
   useLayoutEffect(() => {
-    if (isRetired || !isEligible) {
+    if (isLearned || isDismissed || !isEligible) {
       setTip(null);
       return;
     }
@@ -82,34 +89,23 @@ export function DrawHint({
       window.clearTimeout(timer);
       timer = window.setTimeout(() => {
         setTip(getAnchor(pointerRef.current));
-      }, idleMs);
+      }, DRAW_HINT_IDLE_MS);
     };
 
     const handleActivity = (): void => {
       if (isVisible) {
-        setIsRetired(true);
+        setIsDismissed(true);
         return;
       }
 
       restartTimer();
-    };
-
-    const handleKeyDown = (event: KeyboardEvent): void => {
-      if (event.code === "Space" && !isInteractiveTarget(event.target)) {
-        persistDrawHintLearned();
-        setIsRetired(true);
-        return;
-      }
-
-      handleActivity();
     };
 
     if (!isVisible) {
       restartTimer();
     }
 
-    // capture: canvas and editor handlers stop propagation
-    window.addEventListener("keydown", handleKeyDown, true);
+    window.addEventListener("keydown", handleActivity, true);
     window.addEventListener("pointerdown", handleActivity, true);
     window.addEventListener("wheel", handleActivity, {
       capture: true,
@@ -119,14 +115,14 @@ export function DrawHint({
 
     return () => {
       window.clearTimeout(timer);
-      window.removeEventListener("keydown", handleKeyDown, true);
+      window.removeEventListener("keydown", handleActivity, true);
       window.removeEventListener("pointerdown", handleActivity, true);
       window.removeEventListener("wheel", handleActivity, true);
       window.removeEventListener("scroll", handleActivity, true);
     };
-  }, [isRetired, isEligible, isVisible, idleMs]);
+  }, [isLearned, isDismissed, isEligible, isVisible]);
 
-  if (isRetired) return null;
+  if (isLearned || isDismissed) return null;
 
   let strokeColor = penColor;
   if (penColor.toLowerCase() === WHITE_PEN) {

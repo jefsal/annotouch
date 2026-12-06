@@ -125,7 +125,6 @@ export function persistToolbarSettings(settings: ToolbarSettings): void {
 
 const DRAW_HINT_LEARNED_STORAGE_KEY = "annotouch-draw-hint-learned";
 
-// set on first Space draw; the idle draw hint never returns after
 export function getInitialDrawHintLearned(): boolean {
   try {
     return (

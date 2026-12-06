@@ -190,7 +190,6 @@ test.describe("Annotouch browser QA", () => {
       /Hold Space to draw/
     );
 
-    // The sample stroke ends where the reader's pointer rests.
     await expect(hint).toHaveCSS("left", `${pointer.x}px`);
     await expect(hint).toHaveCSS("top", `${pointer.y}px`);
 

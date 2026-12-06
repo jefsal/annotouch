@@ -94,6 +94,16 @@ describe("DrawHint", () => {
     expect(localStorage.getItem(LEARNED_KEY)).toBeNull();
   });
 
+  it("still learns from Space after a dismissal", () => {
+    render(<DrawHint isEligible penColor="#e11d48" />);
+    advance(DRAW_HINT_IDLE_MS);
+    fireEvent.pointerDown(window);
+
+    fireEvent.keyDown(document.body, { code: "Space", key: " " });
+
+    expect(localStorage.getItem(LEARNED_KEY)).toBe("true");
+  });
+
   it("never appears once learned", () => {
     localStorage.setItem(LEARNED_KEY, "true");
     render(<DrawHint isEligible penColor="#e11d48" />);
