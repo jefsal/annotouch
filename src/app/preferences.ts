@@ -122,3 +122,27 @@ export function persistToolbarSettings(settings: ToolbarSettings): void {
     // The selected setting still applies for this page load if storage is blocked.
   }
 }
+
+const DRAW_HINT_LEARNED_STORAGE_KEY = "annotouch-draw-hint-learned";
+
+/**
+ * Whether this browser has already drawn with Space. Once it has, the idle draw
+ * hint never appears again.
+ */
+export function getInitialDrawHintLearned(): boolean {
+  try {
+    return (
+      window.localStorage.getItem(DRAW_HINT_LEARNED_STORAGE_KEY) === "true"
+    );
+  } catch {
+    return false;
+  }
+}
+
+export function persistDrawHintLearned(): void {
+  try {
+    window.localStorage.setItem(DRAW_HINT_LEARNED_STORAGE_KEY, "true");
+  } catch {
+    // The hint still stays dismissed for this page load if storage is blocked.
+  }
+}

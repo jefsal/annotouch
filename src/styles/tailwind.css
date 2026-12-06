@@ -177,6 +177,34 @@
   --shadow-page-drop:
     0 0 0 4px rgba(31, 111, 235, 0.14), 0 18px 48px rgba(16, 24, 40, 0.16);
   --shadow-editor: 0 1px 4px rgba(16, 24, 40, 0.18);
+
+  /*
+   * The idle draw hint. It is dark in both themes because it always sits over
+   * a PDF page, and the page surface does not flip with the theme either.
+   */
+  --color-hint-surface: rgba(23, 25, 35, 0.94);
+  --color-hint-text: #f3f4f6;
+  --color-hint-detail: #aab2c0;
+  --color-hint-key: #2a2f3c;
+  --color-hint-key-border: #4b5262;
+  --shadow-hint:
+    0 8px 24px rgba(16, 24, 40, 0.24), 0 1px 2px rgba(16, 24, 40, 0.12);
+
+  --animate-draw-hint-in: draw-hint-in 200ms ease-out both;
+  --animate-draw-hint-fade: draw-hint-fade 200ms ease-out both;
+
+  @keyframes draw-hint-in {
+    from {
+      opacity: 0;
+      translate: 0 8px;
+    }
+  }
+
+  @keyframes draw-hint-fade {
+    from {
+      opacity: 0;
+    }
+  }
 }
 
 /*
