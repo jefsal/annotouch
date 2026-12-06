@@ -190,13 +190,89 @@
   --shadow-hint:
     0 8px 24px rgba(16, 24, 40, 0.24), 0 1px 2px rgba(16, 24, 40, 0.12);
 
-  --animate-draw-hint-in: draw-hint-in 200ms ease-out both;
+  /*
+   * The draw hint's demonstration runs on one 5s cycle: the cursor carries the
+   * stroke along its path while Space is held, rests, then both fade and the
+   * stroke is drawn again. The card slides out from under the cursor once,
+   * just after the first stroke lands.
+   */
   --animate-draw-hint-fade: draw-hint-fade 200ms ease-out both;
+  --animate-draw-hint-stroke: draw-hint-stroke 5s 150ms linear infinite both;
+  --animate-draw-hint-cursor: draw-hint-cursor 5s 150ms linear infinite both;
+  --animate-draw-hint-key: draw-hint-key 5s 150ms linear infinite both;
+  --animate-draw-hint-card: draw-hint-card 460ms 1350ms
+    cubic-bezier(0.34, 1.24, 0.64, 1) both;
 
-  @keyframes draw-hint-in {
+  /* Easing lives on the drawing keyframe so stroke and cursor stay in step. */
+  @keyframes draw-hint-stroke {
+    0% {
+      stroke-dashoffset: 1;
+      opacity: 0;
+      animation-timing-function: cubic-bezier(0.45, 0, 0.4, 1);
+    }
+    1% {
+      opacity: 1;
+    }
+    24% {
+      stroke-dashoffset: 0;
+    }
+    82% {
+      stroke-dashoffset: 0;
+      opacity: 1;
+    }
+    90%,
+    100% {
+      stroke-dashoffset: 0;
+      opacity: 0;
+    }
+  }
+
+  @keyframes draw-hint-cursor {
+    0% {
+      offset-distance: 0%;
+      opacity: 1;
+      animation-timing-function: cubic-bezier(0.45, 0, 0.4, 1);
+    }
+    24%,
+    86% {
+      offset-distance: 100%;
+      opacity: 1;
+    }
+    90% {
+      offset-distance: 100%;
+      opacity: 0;
+    }
+    94% {
+      offset-distance: 0%;
+      opacity: 0;
+    }
+    100% {
+      offset-distance: 0%;
+      opacity: 1;
+    }
+  }
+
+  @keyframes draw-hint-key {
+    0%,
+    24% {
+      translate: 0 2px;
+      border-bottom-width: 1px;
+    }
+    28%,
+    100% {
+      translate: 0 0;
+      border-bottom-width: 3px;
+    }
+  }
+
+  @keyframes draw-hint-card {
     from {
       opacity: 0;
-      translate: 0 8px;
+      transform: translate(-28px, -27px) scale(0.35);
+    }
+    to {
+      opacity: 1;
+      transform: none;
     }
   }
 

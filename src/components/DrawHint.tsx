@@ -1,3 +1,4 @@
+import type { JSX } from "preact";
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { isInteractiveTarget } from "../annotator";
 import {
@@ -46,8 +47,9 @@ interface DrawHintProps {
 
 /**
  * Nudges a reader who has a PDF open but has not drawn yet. After `idleMs`
- * without input it shows a sample stroke ending at the pointer and a card
- * explaining Space. The first Space press retires it for good; any other input
+ * without input it plays a demonstration at the pointer: a cursor draws a
+ * stroke in the current pen color, then a card explaining Space slides out from
+ * behind it. With reduced motion the stroke and card simply appear. The first Space press retires it for good; any other input
  * while it is showing dismisses it for the rest of the page load.
  */
 export function DrawHint({
@@ -148,31 +150,49 @@ export function DrawHint({
       </div>
       {tip && (
         <div
-          class="draw-hint pointer-events-none fixed z-10 motion-safe:animate-draw-hint-in motion-reduce:animate-draw-hint-fade"
+          class="draw-hint pointer-events-none fixed z-10 animate-draw-hint-fade"
           style={{ left: `${tip.x}px`, top: `${tip.y}px` }}
           aria-hidden="true"
           data-testid="draw-hint"
         >
-          <svg
-            class="absolute"
-            style={{ left: `${-STROKE_TIP.x}px`, top: `${-STROKE_TIP.y}px` }}
-            width="260"
-            height="90"
-            viewBox="0 0 260 90"
-            fill="none"
-          >
-            <path
-              d={STROKE_PATH}
-              stroke={strokeColor}
-              stroke-opacity="0.35"
-              stroke-width="3"
-              stroke-linecap="round"
-              stroke-dasharray="2 8"
-            />
-          </svg>
-          <HintPointer class="absolute -left-0.5 -top-0.5" />
+          {/*
+           * The stroke's own coordinate space, so the cursor can ride the same
+           * path the stroke is drawn along.
+           */}
           <div
-            class="absolute flex flex-col gap-1.5 rounded-dialog rounded-tl-[2px] bg-(--color-hint-surface) px-3.5 py-3 shadow-(--shadow-hint)"
+            class="absolute h-[90px] w-[260px]"
+            style={{ left: `${-STROKE_TIP.x}px`, top: `${-STROKE_TIP.y}px` }}
+          >
+            <svg
+              class="absolute inset-0"
+              width="260"
+              height="90"
+              viewBox="0 0 260 90"
+              fill="none"
+            >
+              <path
+                class="motion-safe:hidden"
+                d={STROKE_PATH}
+                stroke={strokeColor}
+                stroke-opacity="0.35"
+                stroke-width="3"
+                stroke-linecap="round"
+                stroke-dasharray="2 8"
+              />
+              <path
+                class="motion-reduce:hidden animate-draw-hint-stroke"
+                d={STROKE_PATH}
+                pathLength={1}
+                stroke={strokeColor}
+                stroke-width="3"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-dasharray="1 1"
+              />
+            </svg>
+          </div>
+          <div
+            class="absolute flex origin-top-left flex-col gap-1.5 rounded-dialog rounded-tl-[2px] bg-(--color-hint-surface) px-3.5 py-3 shadow-(--shadow-hint) motion-safe:animate-draw-hint-card"
             style={{
               left: `${CARD_OFFSET.x}px`,
               top: `${CARD_OFFSET.y}px`,
@@ -189,24 +209,46 @@ export function DrawHint({
               {HINT_DETAIL}
             </span>
           </div>
+          {/* Drawn last so the card slides out from behind it. */}
+          <HintPointer class="absolute -left-0.5 -top-0.5 motion-safe:hidden" />
+          <div
+            class="absolute h-[90px] w-[260px] motion-reduce:hidden"
+            style={{ left: `${-STROKE_TIP.x}px`, top: `${-STROKE_TIP.y}px` }}
+          >
+            <HintPointer
+              class="absolute left-0 top-0 animate-draw-hint-cursor"
+              style={{
+                "offset-path": `path("${STROKE_PATH}")`,
+                "offset-anchor": "2px 2px",
+                "offset-rotate": "0deg",
+              }}
+            />
+          </div>
         </div>
       )}
     </>
   );
 }
 
+/** Pressed in step with the cursor, the way Space is held while drawing. */
 function SpaceKey() {
   return (
-    <span class="flex h-6 w-16 shrink-0 items-center justify-center rounded-md border border-b-[3px] border-(--color-hint-key-border) bg-(--color-hint-key) text-[12px] font-semibold text-white">
+    <span class="flex h-6 w-16 shrink-0 items-center justify-center rounded-md border border-b-[3px] border-(--color-hint-key-border) bg-(--color-hint-key) text-[12px] font-semibold text-white motion-safe:animate-draw-hint-key">
       space
     </span>
   );
 }
 
-function HintPointer({ class: className }: { class: string }) {
+interface HintPointerProps {
+  class: string;
+  style?: JSX.CSSProperties;
+}
+
+function HintPointer({ class: className, style }: HintPointerProps) {
   return (
     <svg
       class={className}
+      style={style}
       width="20"
       height="26"
       viewBox="0 0 20 26"
