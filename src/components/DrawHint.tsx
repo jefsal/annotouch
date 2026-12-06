@@ -21,7 +21,6 @@ const CARD_OFFSET = { x: 28, y: 27 };
 const CARD_WIDTH = 228;
 const CARD_HEIGHT = 92;
 const EDGE_MARGIN = 16;
-const TOOLBAR_CLEARANCE = 80;
 
 // pages stay white in both themes, so a white pen would vanish
 const WHITE_PEN = "#ffffff";
@@ -259,18 +258,12 @@ function HintPointer({ class: className, style }: HintPointerProps) {
   );
 }
 
-// last pointer spot over a page, else viewport center; clamped only so the
-// stroke, which runs left of the tip, clears the toolbar and left edge
+// last pointer spot over a page, else viewport center; near an edge the
+// stroke may clip, but it must end where Space starts drawing
 function getAnchor(pointer: Point | null): Point {
-  const point = pointer ?? {
-    x: window.innerWidth / 2,
-    y: window.innerHeight / 2,
-  };
+  if (pointer) return pointer;
 
-  return {
-    x: Math.max(point.x, STROKE_TIP.x + EDGE_MARGIN),
-    y: Math.max(point.y, STROKE_TIP.y + TOOLBAR_CLEARANCE),
-  };
+  return { x: window.innerWidth / 2, y: window.innerHeight / 2 };
 }
 
 // card stays below right of the tip unless that leaves the window
