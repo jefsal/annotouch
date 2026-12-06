@@ -19,7 +19,7 @@ const STROKE_PATH =
 const STROKE_TIP = { x: 238, y: 30 };
 const CARD_OFFSET = { x: 28, y: 27 };
 const CARD_WIDTH = 228;
-const CARD_HEIGHT = 84;
+const CARD_HEIGHT = 92;
 const EDGE_MARGIN = 16;
 const TOOLBAR_CLEARANCE = 80;
 
@@ -124,6 +124,11 @@ export function DrawHint({ isEligible, penColor }: DrawHintProps) {
 
   if (isLearned || isDismissed) return null;
 
+  let card = CARD_OFFSET;
+  if (tip) {
+    card = getCardOffset(tip);
+  }
+
   let strokeColor = penColor;
   if (penColor.toLowerCase() === WHITE_PEN) {
     strokeColor = WHITE_PEN_FALLBACK;
@@ -181,9 +186,11 @@ export function DrawHint({ isEligible, penColor }: DrawHintProps) {
           <div
             class="absolute flex origin-top-left flex-col gap-1.5 rounded-dialog rounded-tl-[2px] bg-(--color-hint-surface) px-3.5 py-3 shadow-(--shadow-hint) motion-safe:animate-draw-hint-card"
             style={{
-              left: `${CARD_OFFSET.x}px`,
-              top: `${CARD_OFFSET.y}px`,
+              left: `${card.x}px`,
+              top: `${card.y}px`,
               width: `${CARD_WIDTH}px`,
+              "--hint-card-from-x": `${-card.x}px`,
+              "--hint-card-from-y": `${-card.y}px`,
             }}
           >
             <div class="flex items-center gap-2">
@@ -252,23 +259,29 @@ function HintPointer({ class: className, style }: HintPointerProps) {
   );
 }
 
-// last pointer spot over a page, else viewport center; clamped clear of toolbar and edges
+// last pointer spot over a page, else viewport center; clamped only so the
+// stroke, which runs left of the tip, clears the toolbar and left edge
 function getAnchor(pointer: Point | null): Point {
-  const width = window.innerWidth;
-  const height = window.innerHeight;
-  const point = pointer ?? { x: width / 2, y: height / 2 };
-
-  const minX = STROKE_TIP.x + EDGE_MARGIN;
-  const maxX = width - CARD_OFFSET.x - CARD_WIDTH - EDGE_MARGIN;
-  const minY = STROKE_TIP.y + TOOLBAR_CLEARANCE;
-  const maxY = height - CARD_OFFSET.y - CARD_HEIGHT - EDGE_MARGIN;
+  const point = pointer ?? {
+    x: window.innerWidth / 2,
+    y: window.innerHeight / 2,
+  };
 
   return {
-    x: clamp(point.x, minX, Math.max(minX, maxX)),
-    y: clamp(point.y, minY, Math.max(minY, maxY)),
+    x: Math.max(point.x, STROKE_TIP.x + EDGE_MARGIN),
+    y: Math.max(point.y, STROKE_TIP.y + TOOLBAR_CLEARANCE),
   };
 }
 
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(Math.max(value, min), max);
+// card stays below right of the tip unless that leaves the window
+function getCardOffset(tip: Point): Point {
+  const maxLeft = window.innerWidth - CARD_WIDTH - EDGE_MARGIN;
+  const x = Math.min(tip.x + CARD_OFFSET.x, maxLeft) - tip.x;
+
+  let y = CARD_OFFSET.y;
+  if (tip.y + CARD_OFFSET.y + CARD_HEIGHT > window.innerHeight - EDGE_MARGIN) {
+    y = -CARD_OFFSET.y - CARD_HEIGHT;
+  }
+
+  return { x, y };
 }

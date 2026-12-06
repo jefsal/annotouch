@@ -163,6 +163,42 @@ test.describe("Annotouch browser QA", () => {
     await expect(toolbar).toHaveClass(/translate-y-0/);
   });
 
+  test("keeps the draw hint at the pointer near the window edge", async ({
+    page,
+  }, testInfo) => {
+    await page.clock.install();
+    await page.reload();
+    await uploadPdf(page, await createPdfFixture(testInfo, 1), 1);
+
+    const viewport = page.viewportSize();
+    const pageBox = await page.locator(".page-shell").first().boundingBox();
+    const pointer = {
+      x: Math.round(Math.min(pageBox.x + pageBox.width, viewport.width) - 12),
+      y: Math.round(Math.min(pageBox.y + pageBox.height, viewport.height) - 12),
+    };
+    await page.mouse.move(pointer.x, pointer.y);
+    await page.clock.fastForward(10_500);
+
+    const hint = page.getByTestId("draw-hint");
+    const card = hint.getByText("Hold to draw").locator("xpath=../..");
+
+    await expect(hint).toHaveCSS("left", `${pointer.x}px`);
+    await expect(hint).toHaveCSS("top", `${pointer.y}px`);
+    await expect(card).toBeVisible();
+    await expect
+      .poll(async () => {
+        const box = await card.boundingBox();
+
+        return (
+          box.x >= 0 &&
+          box.y >= 0 &&
+          box.x + box.width <= viewport.width &&
+          box.y + box.height <= viewport.height
+        );
+      })
+      .toBe(true);
+  });
+
   test("hints at Space after ten idle seconds and retires on the first stroke", async ({
     page,
   }, testInfo) => {

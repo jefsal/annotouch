@@ -263,7 +263,8 @@
   @keyframes draw-hint-card {
     from {
       opacity: 0;
-      transform: translate(-28px, -27px) scale(0.35);
+      transform: translate(var(--hint-card-from-x), var(--hint-card-from-y))
+        scale(0.35);
     }
     to {
       opacity: 1;
