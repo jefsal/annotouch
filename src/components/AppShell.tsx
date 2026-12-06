@@ -14,6 +14,7 @@ import { cx, FOCUS_RING } from "./classNames";
 import { ColorSwatch } from "./ColorSwatch";
 import { ControlButton } from "./ControlButton";
 import { DocumentViewport } from "./DocumentViewport";
+import { DrawHint } from "./DrawHint";
 import { SettingsPanel } from "./SettingsPanel";
 import { ShortcutDialog } from "./ShortcutDialog";
 
@@ -131,7 +132,24 @@ export function AppShell(props: AppShellProps) {
         isOpen={state.isShortcutDialogOpen}
         onClose={props.onCloseShortcuts}
       />
+      <DrawHint
+        isEligible={isDrawHintEligible(state)}
+        penColor={state.pen.color}
+      />
     </main>
+  );
+}
+
+function isDrawHintEligible(state: AppState): boolean {
+  return (
+    hasDocument(state) &&
+    !state.isBusy &&
+    !state.isTextMode &&
+    !state.isHighlightMode &&
+    !state.hasTextDraft &&
+    !state.isSettingsOpen &&
+    !state.isShortcutDialogOpen &&
+    state.history.annotationCount === 0
   );
 }
 

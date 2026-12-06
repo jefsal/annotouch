@@ -163,6 +163,99 @@ test.describe("Annotouch browser QA", () => {
     await expect(toolbar).toHaveClass(/translate-y-0/);
   });
 
+  for (const corner of ["top-left", "bottom-right"]) {
+    test(`keeps the draw hint at the pointer near the ${corner} edge`, async ({
+      page,
+    }, testInfo) => {
+      await page.clock.install();
+      await page.reload();
+      await uploadPdf(page, await createPdfFixture(testInfo, 1), 1);
+
+      const viewport = page.viewportSize();
+      const pageBox = await page.locator(".page-shell").first().boundingBox();
+      let pointer = {
+        x: Math.round(Math.min(pageBox.x + pageBox.width, viewport.width) - 12),
+        y: Math.round(
+          Math.min(pageBox.y + pageBox.height, viewport.height) - 12
+        ),
+      };
+      if (corner === "top-left") {
+        pointer = {
+          x: Math.round(pageBox.x + 12),
+          y: Math.round(pageBox.y + 40),
+        };
+      }
+      await page.mouse.move(pointer.x, pointer.y);
+      await page.clock.fastForward(10_500);
+
+      const hint = page.getByTestId("draw-hint");
+      const card = hint.getByText("Hold to draw").locator("xpath=../..");
+
+      await expect(hint).toHaveCSS("left", `${pointer.x}px`);
+      await expect(hint).toHaveCSS("top", `${pointer.y}px`);
+      await expect(card).toBeVisible();
+      await expect
+        .poll(async () => {
+          const box = await card.boundingBox();
+
+          return (
+            box.x >= 0 &&
+            box.y >= 0 &&
+            box.x + box.width <= viewport.width &&
+            box.y + box.height <= viewport.height
+          );
+        })
+        .toBe(true);
+    });
+  }
+
+  test("hints at Space after ten idle seconds and retires on the first stroke", async ({
+    page,
+  }, testInfo) => {
+    await page.clock.install();
+    await page.reload();
+
+    const hint = page.getByTestId("draw-hint");
+
+    await page.clock.fastForward(20_000);
+    await expect(hint).toHaveCount(0);
+
+    await uploadPdf(page, await createPdfFixture(testInfo, 1), 1);
+    const pageBox = await page.locator(".page-shell").first().boundingBox();
+    const pointer = {
+      x: Math.round(pageBox.x + pageBox.width / 2),
+      y: Math.round(pageBox.y + pageBox.height / 2),
+    };
+    await page.mouse.move(pointer.x, pointer.y);
+
+    await page.clock.fastForward(9_000);
+    await expect(hint).toHaveCount(0);
+    await page.clock.fastForward(1_500);
+    await expect(hint.getByText("Hold to draw")).toBeVisible();
+    await expect(page.getByTestId("draw-hint-announcement")).toHaveText(
+      /Hold Space to draw/
+    );
+
+    await expect(hint).toHaveCSS("left", `${pointer.x}px`);
+    await expect(hint).toHaveCSS("top", `${pointer.y}px`);
+
+    await page.keyboard.down("Space");
+    await expect(hint).toHaveCount(0);
+    await page.mouse.move(pointer.x + 60, pointer.y + 20);
+    await page.keyboard.up("Space");
+
+    await expect
+      .poll(() =>
+        page.evaluate(() => localStorage.getItem("annotouch-draw-hint-learned"))
+      )
+      .toBe("true");
+
+    await page.reload();
+    await uploadPdf(page, await createPdfFixture(testInfo, 1), 1);
+    await page.clock.fastForward(20_000);
+    await expect(hint).toHaveCount(0);
+  });
+
   test("centers the empty PDF prompt on the inverted light surfaces", async ({
     page,
   }) => {
