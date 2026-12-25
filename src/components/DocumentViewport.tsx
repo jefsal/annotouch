@@ -8,6 +8,7 @@ interface DocumentViewportProps {
   pagesRef: Ref<HTMLDivElement>;
   hasDocument: boolean;
   isBusy: boolean;
+  isBackgroundImageVisible: boolean;
   onDropFile: (file: File | undefined) => void;
 }
 
@@ -16,6 +17,7 @@ export function DocumentViewport({
   pagesRef,
   hasDocument,
   isBusy,
+  isBackgroundImageVisible,
   onDropFile,
 }: DocumentViewportProps) {
   const [isDragging, setIsDragging] = useState(false);
@@ -85,7 +87,11 @@ export function DocumentViewport({
       <div
         ref={pagesRef}
         id="pages-container"
-        class="pages-container"
+        class={cx(
+          "pages-container",
+          // let the last page scroll clear of the viewport to show the backdrop
+          isBackgroundImageVisible && "pb-[100vh]"
+        )}
         hidden={!hasDocument}
       />
     </section>

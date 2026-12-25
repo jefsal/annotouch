@@ -112,6 +112,7 @@ export function AppShell(props: AppShellProps) {
         pagesRef={props.pagesRef}
         hasDocument={hasDocument(state)}
         isBusy={state.isBusy}
+        isBackgroundImageVisible={state.isBackgroundImageVisible}
         onDropFile={props.onDropFile}
       />
       <SettingsPanel
