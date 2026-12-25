@@ -794,7 +794,7 @@ export function createAnnotator({
  * does not reuse: buttons count here too, so holding Space on a focused control
  * activates it instead of starting a stroke.
  */
-function isInteractiveTarget(target: EventTarget | null): boolean {
+export function isInteractiveTarget(target: EventTarget | null): boolean {
   if (!(target instanceof Element)) {
     return false;
   }
