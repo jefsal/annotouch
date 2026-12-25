@@ -327,6 +327,76 @@ test.describe("Annotouch browser QA", () => {
       .toBe("false");
   });
 
+  test("scrolls past the last PDF page only when the background image is on", async ({
+    page,
+  }, testInfo) => {
+    const workspace = page.locator(".workspace");
+
+    await page.keyboard.press("Shift+i");
+    await expect(page.locator("html")).toHaveAttribute(
+      "data-background-image",
+      "visible"
+    );
+    expect(
+      await workspace.evaluate(
+        (element) => element.scrollHeight <= element.clientHeight
+      )
+    ).toBe(true);
+
+    await page.keyboard.press("Shift+i");
+    await expect(page.locator("html")).toHaveAttribute(
+      "data-background-image",
+      "hidden"
+    );
+
+    const fixturePath = await createPdfFixture(testInfo, 1);
+    await uploadPdf(page, fixturePath, 1);
+
+    const lastPage = page.locator(".page-shell").last();
+    const normalScrollHeight = await workspace.evaluate((element) => {
+      element.scrollTop = element.scrollHeight;
+      return element.scrollHeight;
+    });
+    const normalBottom = await lastPage.evaluate(
+      (element) => element.getBoundingClientRect().bottom
+    );
+
+    expect(normalBottom).toBeGreaterThan(0);
+
+    await page.keyboard.press("Shift+i");
+    await expect(page.locator("html")).toHaveAttribute(
+      "data-background-image",
+      "visible"
+    );
+
+    const overscrollHeight = await workspace.evaluate((element) => {
+      element.scrollTop = element.scrollHeight;
+      return element.scrollHeight;
+    });
+    const clearedBottom = await lastPage.evaluate(
+      (element) => element.getBoundingClientRect().bottom
+    );
+
+    expect(overscrollHeight).toBeGreaterThan(normalScrollHeight);
+    expect(clearedBottom).toBeLessThanOrEqual(0);
+
+    await page.keyboard.press("Shift+i");
+    await expect(page.locator("html")).toHaveAttribute(
+      "data-background-image",
+      "hidden"
+    );
+
+    const restoredScrollHeight = await workspace.evaluate(
+      (element) => element.scrollHeight
+    );
+    const restoredBottom = await lastPage.evaluate(
+      (element) => element.getBoundingClientRect().bottom
+    );
+
+    expect(restoredScrollHeight).toBe(normalScrollHeight);
+    expect(restoredBottom).toBeGreaterThan(0);
+  });
+
   test("opens and closes the settings overlay", async ({ page }) => {
     const settingsButton = page.getByRole("button", { name: "settings" });
     const settingsPanel = page.getByRole("dialog", { name: "settings" });

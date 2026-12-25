@@ -14,6 +14,7 @@ function renderViewport(
     pagesRef: createRef<HTMLDivElement>(),
     hasDocument: false,
     isBusy: false,
+    isBackgroundImageVisible: false,
     onDropFile: vi.fn(),
     ...overrides,
   };
@@ -82,6 +83,13 @@ describe("DocumentViewport", () => {
     expect(screen.getByText("choose PDF").closest("label")).not.toBeVisible();
     expect(getWorkspace()).not.toHaveClass("grid", "place-items-center");
     expect(getPagesContainer()).toBeVisible();
+    expect(getPagesContainer()).not.toHaveClass("pb-[100vh]");
+  });
+
+  it("adds viewport-height bottom padding to pages only when the background image is visible", () => {
+    renderViewport({ hasDocument: true, isBackgroundImageVisible: true });
+
+    expect(getPagesContainer()).toHaveClass("pb-[100vh]");
   });
 
   it("assigns the refs the document controller mounts into", () => {
