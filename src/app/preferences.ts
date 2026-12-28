@@ -122,3 +122,23 @@ export function persistToolbarSettings(settings: ToolbarSettings): void {
     // The selected setting still applies for this page load if storage is blocked.
   }
 }
+
+const DRAW_HINT_LEARNED_STORAGE_KEY = "annotouch-draw-hint-learned";
+
+export function getInitialDrawHintLearned(): boolean {
+  try {
+    return (
+      window.localStorage.getItem(DRAW_HINT_LEARNED_STORAGE_KEY) === "true"
+    );
+  } catch {
+    return false;
+  }
+}
+
+export function persistDrawHintLearned(): void {
+  try {
+    window.localStorage.setItem(DRAW_HINT_LEARNED_STORAGE_KEY, "true");
+  } catch {
+    // still dismissed for this page load
+  }
+}

@@ -177,6 +177,106 @@
   --shadow-page-drop:
     0 0 0 4px rgba(31, 111, 235, 0.14), 0 18px 48px rgba(16, 24, 40, 0.16);
   --shadow-editor: 0 1px 4px rgba(16, 24, 40, 0.18);
+
+  /* draw hint: dark in both themes, since it sits over a page that never flips */
+  --color-hint-surface: rgba(23, 25, 35, 0.94);
+  --color-hint-text: #f3f4f6;
+  --color-hint-detail: #aab2c0;
+  --color-hint-key: #2a2f3c;
+  --color-hint-key-border: #4b5262;
+  --shadow-hint:
+    0 8px 24px rgba(16, 24, 40, 0.24), 0 1px 2px rgba(16, 24, 40, 0.12);
+
+  /*
+   * 5s loop: cursor draws the stroke while the key is held, rests, fades,
+   * redraws. card slides out once, after the first stroke lands.
+   */
+  --animate-draw-hint-fade: draw-hint-fade 200ms ease-out both;
+  --animate-draw-hint-stroke: draw-hint-stroke 5s 150ms linear infinite both;
+  --animate-draw-hint-cursor: draw-hint-cursor 5s 150ms linear infinite both;
+  --animate-draw-hint-key: draw-hint-key 5s 150ms linear infinite both;
+  --animate-draw-hint-card: draw-hint-card 460ms 1350ms
+    cubic-bezier(0.34, 1.24, 0.64, 1) both;
+
+  /* easing on the 0% keyframe keeps stroke and cursor in step */
+  @keyframes draw-hint-stroke {
+    0% {
+      stroke-dashoffset: 1;
+      opacity: 0;
+      animation-timing-function: cubic-bezier(0.45, 0, 0.4, 1);
+    }
+    1% {
+      opacity: 1;
+    }
+    24% {
+      stroke-dashoffset: 0;
+    }
+    82% {
+      stroke-dashoffset: 0;
+      opacity: 1;
+    }
+    90%,
+    100% {
+      stroke-dashoffset: 0;
+      opacity: 0;
+    }
+  }
+
+  @keyframes draw-hint-cursor {
+    0% {
+      offset-distance: 0%;
+      opacity: 1;
+      animation-timing-function: cubic-bezier(0.45, 0, 0.4, 1);
+    }
+    24%,
+    86% {
+      offset-distance: 100%;
+      opacity: 1;
+    }
+    90% {
+      offset-distance: 100%;
+      opacity: 0;
+    }
+    94% {
+      offset-distance: 0%;
+      opacity: 0;
+    }
+    100% {
+      offset-distance: 0%;
+      opacity: 1;
+    }
+  }
+
+  @keyframes draw-hint-key {
+    0%,
+    24% {
+      translate: 0 2px;
+      border-bottom-width: 1px;
+    }
+    28%,
+    100% {
+      translate: 0 0;
+      border-bottom-width: 3px;
+    }
+  }
+
+  @keyframes draw-hint-card {
+    from {
+      opacity: 0;
+      transform: translate(var(--hint-card-from-x), var(--hint-card-from-y))
+        scale(0.35);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @keyframes draw-hint-fade {
+    from {
+      opacity: 0;
+    }
+  }
 }
 
 /*
